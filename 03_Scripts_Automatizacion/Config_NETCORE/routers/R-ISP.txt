@@ -1,0 +1,101 @@
+################################################################################
+# NetCore | R-ISP | Router Cisco IOL (i86bi_Linux-L3-AdvEnterpriseK9-M2_157_3_May_2018.bin)
+# Acceso: admin / cisco123 | Pegar en orden: BLOQUE 1 -> BLOQUE 2 -> BLOQUE 3
+################################################################################
+! ===== BLOQUE 1: Base, AAA local, SSH, Consola 15 y SNMP =====
+enable
+configure terminal
+hostname R-ISP
+no ip domain lookup
+ip domain name netcore.com.do
+service password-encryption
+service timestamps debug datetime msec localtime
+service timestamps log datetime msec localtime
+no ip http server
+no ip http secure-server
+clock timezone AST -4
+banner motd #ACCESO RESTRINGIDO - NetCore - Solo personal autorizado - Abraham Veloz Luna 20250670#
+enable secret cisco123
+username admin privilege 15 secret cisco123
+!
+interface Loopback0
+ description INTERNET-8.8.8.8
+ ip address 8.8.8.8 255.255.255.255
+ exit
+!
+aaa new-model
+aaa authentication login default local
+aaa authentication login VTY-LOGIN local
+aaa authentication login CON-NOAUTH none
+aaa authentication enable default enable
+!
+ip access-list standard VTY-ACCESS
+ permit 135.0.0.0 0.0.0.31
+ exit
+!
+line con 0
+ privilege level 15
+ login authentication CON-NOAUTH
+ exec-timeout 30 0
+ logging synchronous
+ exit
+line vty 0 4
+ privilege level 15
+ login authentication VTY-LOGIN
+ transport input ssh
+ access-class VTY-ACCESS in
+ exec-timeout 10 0
+ logging synchronous
+ exit
+!
+logging buffered 16384 informational
+lldp run
+cdp run
+snmp-server community cisco123 RO
+snmp-server location NetCore-ISP
+snmp-server contact Abraham Veloz Luna 20250670
+end
+
+! ===== BLOQUE 2: Interfaces WAN e Internet =====
+configure terminal
+interface Ethernet0/0
+ description TO-R-HQ-e0/0
+ ip address 135.0.0.1 255.255.255.248
+ no shutdown
+ exit
+interface Ethernet0/1
+ description TO-R-STI-e0/0
+ ip address 135.0.0.9 255.255.255.252
+ no shutdown
+ exit
+interface Ethernet0/2
+ description TO-R-ROM-e0/0
+ ip address 135.0.0.13 255.255.255.252
+ no shutdown
+ exit
+interface Ethernet1/0
+ description TO-R-PPL-e0/0
+ ip address 135.0.0.17 255.255.255.252
+ no shutdown
+ exit
+interface Ethernet1/1
+ description TO-R-BAR-e0/0
+ ip address 135.0.0.21 255.255.255.252
+ no shutdown
+ exit
+interface Ethernet0/3
+ description TO-PC-Internet-e0
+ ip address 135.0.0.25 255.255.255.252
+ no shutdown
+ exit
+end
+write memory
+
+! ===== BLOQUE 3: Llave RSA (esperar [OK]) y guardado =====
+configure terminal
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+end
+write memory

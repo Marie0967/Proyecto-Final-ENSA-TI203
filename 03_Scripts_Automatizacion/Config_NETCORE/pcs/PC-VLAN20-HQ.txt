@@ -1,0 +1,9 @@
+# VPCS (PNETLab). Pegar linea por linea
+ip dhcp
+show ip
+save
+ping 172.16.25.70
+ping 172.16.25.72
+ping 172.16.32.10
+ping 172.16.48.10
+ping 8.8.8.8

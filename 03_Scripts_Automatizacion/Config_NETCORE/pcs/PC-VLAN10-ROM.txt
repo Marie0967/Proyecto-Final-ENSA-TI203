@@ -1,0 +1,12 @@
+# Linux Ubuntu MATE (PC-VLAN10-ROM) - Pegar en terminal
+IF=$(ip -o link show | awk -F': ' '$2!="lo"{print $2; exit}')
+sudo ip addr flush dev "$IF"
+sudo ip link set "$IF" up
+sudo dhclient -r "$IF" 2>/dev/null
+sudo dhclient -v "$IF"
+ip -4 addr show "$IF"
+ip route
+ping -c 3 172.16.25.70
+ping -c 3 172.16.0.10
+ping -c 3 172.16.32.10
+ping -c 3 8.8.8.8

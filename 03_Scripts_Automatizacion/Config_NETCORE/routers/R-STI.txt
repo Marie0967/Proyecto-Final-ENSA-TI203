@@ -1,0 +1,263 @@
+################################################################################
+# NetCore | R-STI | Router Cisco IOL (i86bi_Linux-L3-AdvEnterpriseK9-M2_157_3_May_2018.bin)
+# Acceso: admin / cisco123 | Pegar en orden: BLOQUE 1 -> BLOQUE 2 -> BLOQUE 3
+################################################################################
+! ===== BLOQUE 1: Base, AAA RADIUS, SSH, Consola 15, NTP, Syslog y SNMP =====
+enable
+configure terminal
+hostname R-STI
+no ip domain lookup
+ip domain name netcore.com.do
+service password-encryption
+service timestamps debug datetime msec localtime
+service timestamps log datetime msec localtime
+no ip http server
+no ip http secure-server
+clock timezone AST -4
+banner motd #ACCESO RESTRINGIDO - NetCore - Solo personal autorizado - Abraham Veloz Luna 20250670#
+enable secret cisco123
+username admin privilege 15 secret cisco123
+!
+interface Loopback0
+ description MGMT-LOOPBACK
+ ip address 172.16.250.11 255.255.255.255
+ exit
+!
+aaa new-model
+radius server RADIUS-NETCORE
+ address ipv4 172.16.25.74 auth-port 1812 acct-port 1813
+ key cisco123
+ timeout 2
+ retransmit 1
+ exit
+aaa group server radius RAD-GRP
+ server name RADIUS-NETCORE
+ ip radius source-interface Loopback0
+ exit
+aaa authentication login default local
+aaa authentication login VTY-LOGIN group RAD-GRP local
+aaa authentication login CON-NOAUTH none
+aaa authentication enable default enable
+!
+ip access-list standard VTY-ACCESS
+ permit host 172.16.25.75
+ permit 172.16.24.0 0.0.0.255
+ permit 172.16.25.128 0.0.0.63
+ permit 172.16.46.0 0.0.0.255
+ permit 172.16.47.0 0.0.0.31
+ permit 172.16.49.128 0.0.0.31
+ permit 172.16.49.160 0.0.0.15
+ permit 172.16.51.128 0.0.0.31
+ permit 172.16.51.160 0.0.0.15
+ permit 172.16.53.128 0.0.0.31
+ permit 172.16.53.160 0.0.0.15
+ permit 172.16.250.0 0.0.0.255
+ permit 172.16.254.0 0.0.0.255
+ permit 172.16.255.0 0.0.0.255
+ exit
+!
+line con 0
+ privilege level 15
+ login authentication CON-NOAUTH
+ exec-timeout 30 0
+ logging synchronous
+ exit
+line vty 0 4
+ privilege level 15
+ login authentication VTY-LOGIN
+ transport input ssh
+ access-class VTY-ACCESS in
+ exec-timeout 10 0
+ logging synchronous
+ exit
+!
+logging buffered 16384 informational
+logging host 172.16.25.75
+logging trap informational
+logging source-interface Loopback0
+ntp source Loopback0
+ntp server 172.16.25.75 prefer
+ntp server 172.16.250.1
+lldp run
+cdp run
+snmp-server community cisco123 RO
+snmp-server location NetCore-Santiago
+snmp-server contact Abraham Veloz Luna 20250670
+snmp-server host 172.16.25.75 version 2c cisco123
+snmp-server enable traps snmp linkdown linkup coldstart
+snmp-server trap-source Loopback0
+end
+
+! ===== BLOQUE 2: NAT/PAT, DHCP, ACL, QoS, IPsec, GRE y OSPF (Area 1 Stub) =====
+configure terminal
+ip access-list extended NAT-PAT
+ deny ip 172.16.0.0 0.0.255.255 172.16.0.0 0.0.255.255
+ permit ip 172.16.0.0 0.0.255.255 any
+ exit
+ip access-list extended OUTSIDE-IN
+ permit udp host 135.0.0.2 host 135.0.0.10 eq isakmp
+ permit esp host 135.0.0.2 host 135.0.0.10
+ permit icmp host 135.0.0.9 host 135.0.0.10
+ permit icmp any any echo-reply
+ permit icmp any any time-exceeded
+ permit icmp any any unreachable
+ permit tcp any any established
+ permit udp any eq domain any
+ permit udp any eq ntp any
+ deny ip any any
+ exit
+ip access-list extended ACL-VOZ-STI
+ permit ip 172.16.36.0 0.0.3.255 any
+ exit
+!
+class-map match-any CM-VOZ
+ match dscp ef
+ exit
+class-map match-any CM-SENAL
+ match dscp cs3
+ exit
+class-map match-all CM-VOZ-LAN
+ match access-group name ACL-VOZ-STI
+ exit
+policy-map PM-MARK-VOZ
+ class CM-VOZ-LAN
+  set dscp ef
+  exit
+ exit
+policy-map PM-QOS-WAN
+ class CM-VOZ
+  priority percent 30
+  exit
+ class CM-SENAL
+  bandwidth percent 5
+  exit
+ class class-default
+  fair-queue
+  exit
+ exit
+!
+crypto isakmp policy 10
+ encryption aes 256
+ hash sha256
+ authentication pre-share
+ group 14
+ lifetime 28800
+ exit
+crypto isakmp key cisco123 address 135.0.0.2
+crypto ipsec transform-set TS-NETCORE esp-aes 256 esp-sha256-hmac
+ mode transport
+ exit
+crypto ipsec profile IPSEC-NETCORE
+ set transform-set TS-NETCORE
+ exit
+!
+ip dhcp excluded-address 172.16.32.1 172.16.32.9
+ip dhcp pool STI-VLAN10
+ network 172.16.32.0 255.255.252.0
+ default-router 172.16.32.1
+ dns-server 172.16.25.70
+ domain-name netcore.com.do
+ exit
+ip dhcp excluded-address 172.16.36.1 172.16.36.9
+ip dhcp pool STI-VLAN15
+ network 172.16.36.0 255.255.252.0
+ default-router 172.16.36.1
+ dns-server 172.16.25.70
+ domain-name netcore.com.do
+ exit
+ip dhcp excluded-address 172.16.40.1 172.16.40.9
+ip dhcp pool STI-VLAN20
+ network 172.16.40.0 255.255.252.0
+ default-router 172.16.40.1
+ dns-server 172.16.25.70
+ domain-name netcore.com.do
+ exit
+ip dhcp excluded-address 172.16.44.1 172.16.44.9
+ip dhcp pool STI-VLAN30
+ network 172.16.44.0 255.255.254.0
+ default-router 172.16.44.1
+ dns-server 172.16.25.70
+ domain-name netcore.com.do
+ exit
+ip dhcp excluded-address 172.16.46.1 172.16.46.9
+ip dhcp pool STI-VLAN40
+ network 172.16.46.0 255.255.255.0
+ default-router 172.16.46.1
+ dns-server 172.16.25.70
+ domain-name netcore.com.do
+ exit
+!
+interface Ethernet0/0
+ description WAN-TO-R-ISP-e0/1
+ ip address 135.0.0.10 255.255.255.252
+ ip nat outside
+ ip access-group OUTSIDE-IN in
+ service-policy output PM-QOS-WAN
+ no shutdown
+ exit
+interface Ethernet0/1
+ description TO-DSW1-STI-e0/0
+ ip address 172.16.255.9 255.255.255.252
+ ip nat inside
+ service-policy input PM-MARK-VOZ
+ ip ospf network point-to-point
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 cisco123
+ ip ospf 1 area 1
+ no shutdown
+ exit
+interface Ethernet0/2
+ description TO-DSW2-STI-e0/0
+ ip address 172.16.255.13 255.255.255.252
+ ip nat inside
+ service-policy input PM-MARK-VOZ
+ ip ospf network point-to-point
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 cisco123
+ ip ospf 1 area 1
+ no shutdown
+ exit
+interface Loopback0
+ ip ospf 1 area 1
+ exit
+interface Tunnel0
+ description GRE-IPSEC-TO-R-HQ
+ ip address 172.16.254.2 255.255.255.252
+ ip mtu 1400
+ ip tcp adjust-mss 1360
+ tunnel source Ethernet0/0
+ tunnel destination 135.0.0.2
+ tunnel protection ipsec profile IPSEC-NETCORE
+ ip ospf network point-to-point
+ ip ospf cost 100
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 cisco123
+ ip ospf 1 area 0
+ no shutdown
+ exit
+!
+ip nat inside source list NAT-PAT interface Ethernet0/0 overload
+ip route 0.0.0.0 0.0.0.0 135.0.0.9
+!
+router ospf 1
+ router-id 2.2.2.1
+ auto-cost reference-bandwidth 1000
+ log-adjacency-changes
+ area 1 stub
+ area 1 range 172.16.32.0 255.255.240.0
+ passive-interface default
+ no passive-interface Ethernet0/1
+ no passive-interface Ethernet0/2
+ no passive-interface Tunnel0
+ exit
+end
+write memory
+
+! ===== BLOQUE 3: Llave RSA (esperar [OK]) y guardado =====
+configure terminal
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+end
+write memory

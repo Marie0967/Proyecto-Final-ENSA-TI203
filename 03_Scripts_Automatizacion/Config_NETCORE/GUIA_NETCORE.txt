@@ -1,0 +1,210 @@
+===================================================================
+NETCORE | PROYECTO FINAL ENSA | GUÍA OFICIAL DE CONFIGURACIÓN (PNETLab 4.2.8 - Cisco IOL)
+===================================================================
+
+0. CREDENCIALES Y PARÁMETROS GENERALES
+-------------------------------------------------------------------
+- Usuario Global:       admin
+- Contraseña Global:    cisco123 (aplica para enable secret, RADIUS, OSPF, VPN y SNMP)
+- Acceso Consola:       Privilegio 15 directo sin login (habilitado para exportación PNETLab)
+- Red Privada Global:   172.16.0.0/16 (Nota: corrige el error tipográfico 172.16.7.0/16)
+- Red Pública ISP:      135.0.0.0/27
+
+1. TOPOLOGÍA Y CABLEADO FÍSICO (Verificar con "show cdp neighbors")
+-------------------------------------------------------------------
+[Núcleo ISP / WAN]
+R-ISP    e0/0  <--->  R-HQ         e0/0
+R-ISP    e0/1  <--->  R-STI        e0/0
+R-ISP    e0/2  <--->  R-ROM        e0/0
+R-ISP    e1/0  <--->  R-PPL        e0/0
+R-ISP    e1/1  <--->  R-BAR        e0/0
+R-ISP    e0/3  <--->  PC-Internet  e0
+
+[Sede Principal - HQ]
+R-HQ     e0/1  <--->  DSW1-HQ      e0/0
+R-HQ     e0/2  <--->  DSW2-HQ      e0/0
+DSW1-HQ  e0/1  <--->  DSW2-HQ      e0/1
+DSW1-HQ  e0/2  <--->  DSW2-HQ      e0/2
+DSW1-HQ  e1/0  <--->  ASW-A1       e0/0
+DSW2-HQ  e1/0  <--->  ASW-A1       e0/1
+DSW1-HQ  e1/1  <--->  ASW-A2       e0/1
+DSW2-HQ  e1/1  <--->  ASW-A2       e0/0
+DSW1-HQ  e1/2  <--->  SW-DC1       e0/0
+DSW2-HQ  e1/2  <--->  SW-DC1       e0/1
+DSW1-HQ  e1/3  <--->  SW-DC2       e0/0
+DSW2-HQ  e1/3  <--->  SW-DC2       e0/1
+SW-DC1   e0/2  <--->  SW-DC2       e0/2
+
+[Servidores y Endpoints - HQ]
+SW-DC1   e1/0  <--->  Srv-DNS          e0
+SW-DC1   e1/1  <--->  Srv-DHCP         e0
+SW-DC1   e1/2  <--->  Srv-Web          e0
+SW-DC2   e1/0  <--->  Srv-Mail         e0
+SW-DC2   e1/1  <--->  Srv-RADIUS       e0
+SW-DC2   e1/2  <--->  Srv-Syslog       e0
+ASW-A1   e1/0  <--->  PC-VLAN10-HQ     e0
+ASW-A1   e1/1  <--->  TELIP-VLAN15-HQ  eth0
+ASW-A1   e1/2  <--->  PC-VLAN20-HQ     eth0
+ASW-A2   e1/0  <--->  PC-VLAN30-HQ     eth0
+ASW-A2   e1/1  <--->  PC-VLAN40-HQ     eth0
+ASW-A2   e1/2  <--->  PC-VLAN50-HQ     eth0
+
+[Sucursal Santiago - STI]
+R-STI    e0/1  <--->  DSW1-STI         e0/0
+R-STI    e0/2  <--->  DSW2-STI         e0/0
+DSW1-STI e0/1  <--->  DSW2-STI         e0/1
+DSW1-STI e0/2  <--->  DSW2-STI         e0/2
+DSW1-STI e1/0  <--->  SW1-STI          e0/0
+DSW2-STI e1/0  <--->  SW1-STI          e0/1
+DSW1-STI e1/1  <--->  SW2-STI          e0/0
+DSW2-STI e1/1  <--->  SW2-STI          e0/1
+SW1-STI  e1/0  <--->  PC-VLAN10-STI    eth0
+SW1-STI  e1/1  <--->  TELIP-VLAN15-STI eth0
+SW1-STI  e1/2  <--->  PC-VLAN20-STI    eth0
+SW2-STI  e1/0  <--->  PC-VLAN30-STI    eth0
+SW2-STI  e1/1  <--->  PC-VLAN40-STI    eth0
+
+[Sucursal La Romana - ROM]
+R-ROM    e0/1  <--->  SW1-ROM          e0/0
+SW1-ROM  e0/1  <--->  SW2-ROM          e0/1
+SW1-ROM  e0/2  <--->  SW2-ROM          e0/2
+SW1-ROM  e1/0  <--->  PC-VLAN10-ROM    e0
+SW1-ROM  e1/1  <--->  PC-VLAN20-ROM    eth0
+SW2-ROM  e1/0  <--->  PC-VLAN30-ROM    eth0
+
+[Sucursal Puerto Plata - PPL]
+R-PPL    e0/1  <--->  SW1-PPL          e0/0
+SW1-PPL  e0/1  <--->  SW2-PPL          e0/1
+SW1-PPL  e0/2  <--->  SW2-PPL          e0/2
+SW1-PPL  e1/0  <--->  PC-VLAN10-PPL    e0
+SW1-PPL  e1/1  <--->  PC-VLAN20-PPL    eth0
+SW2-PPL  e1/0  <--->  PC-VLAN30-PPL    eth0
+
+[Sucursal Barahona - BAR]
+R-BAR    e0/1  <--->  SW1-BAR          e0/0
+SW1-BAR  e0/1  <--->  SW2-BAR          e0/1
+SW1-BAR  e0/2  <--->  SW2-BAR          e0/2
+SW1-BAR  e1/0  <--->  PC-VLAN10-BAR    e0
+SW1-BAR  e1/1  <--->  PC-VLAN20-BAR    eth0
+SW2-BAR  e1/0  <--->  PC-VLAN30-BAR    eth0
+
+NOTAS DE TOPOLOGÍA:
+- En Santiago (STI), renombrar el switch de distribución derecho a "DSW2-STI" (en el 
+  diagrama base aparece duplicado como DSW1).
+- En HQ, los uplinks e0/0-e0/1 de los switches de acceso/DC son simétricos; funcionan sin
+  necesidad de recablear, siempre que R-HQ e0/1 vaya a DSW1-HQ y R-HQ e0/2 a DSW2-HQ.
+
+2. PLAN DE DIRECCIONAMIENTO IP Y ENRUTAMIENTO
+------------------------------------------------------------------------------------------
+Sede  VLAN  Nombre            Subred             Gateway (HSRP/Router)
+----  ----  ----------------  -----------------  ---------------------
+HQ    10    CALLCENTER        172.16.0.0/21      172.16.0.1
+HQ    15    VOZ               172.16.8.0/21      172.16.8.1
+HQ    20    VENTAS            172.16.16.0/22     172.16.16.1
+HQ    30    ADMINISTRACION    172.16.20.0/23     172.16.20.1
+HQ    40    GERENCIA-RRHH     172.16.22.0/23     172.16.22.1
+HQ    50    TI                172.16.24.0/24     172.16.24.1
+HQ    60    SERVIDORES        172.16.25.64/27    172.16.25.65
+HQ    99    GESTION           172.16.25.128/26   172.16.25.129
+----  ----  ----------------  -----------------  ---------------------
+STI   10    CALLCENTER        172.16.32.0/22     172.16.32.1
+STI   15    VOZ               172.16.36.0/22     172.16.36.1
+STI   20    VENTAS            172.16.40.0/22     172.16.40.1
+STI   30    ADMINISTRACION    172.16.44.0/23     172.16.44.1
+STI   40    TI                172.16.46.0/24     172.16.46.1
+STI   99    GESTION           172.16.47.0/27     172.16.47.1
+----  ----  ----------------  -----------------  ---------------------
+ROM   10    OFICINA-GENERAL   172.16.48.0/24     172.16.48.1
+ROM   20    VENTAS            172.16.49.0/25     172.16.49.1
+ROM   30    TI                172.16.49.128/27   172.16.49.129
+ROM   99    GESTION           172.16.49.160/28   172.16.49.161
+----  ----  ----------------  -----------------  ---------------------
+PPL   10    OFICINA-GENERAL   172.16.50.0/24     172.16.50.1
+PPL   20    VENTAS            172.16.51.0/25     172.16.51.1
+PPL   30    TI                172.16.51.128/27   172.16.51.129
+PPL   99    GESTION           172.16.51.160/28   172.16.51.161
+----  ----  ----------------  -----------------  ---------------------
+BAR   10    OFICINA-GENERAL   172.16.52.0/24     172.16.52.1
+BAR   20    VENTAS            172.16.53.0/25     172.16.53.1
+BAR   30    TI                172.16.53.128/27   172.16.53.129
+BAR   99    GESTION           172.16.53.160/28   172.16.53.161
+
+ASIGNACIÓN DE IPs ESPECÍFICAS:
+- Servidores HQ (VLAN 60 - 172.16.25.64/27):
+  * DNS:        172.16.25.70
+  * DHCP:       172.16.25.71
+  * Web:        172.16.25.72 (NAT Estático: 135.0.0.3)
+  * Mail:       172.16.25.73
+  * RADIUS:     172.16.25.74
+  * Syslog/NTP: 172.16.25.75 (incluye SNMP y TFTP)
+- Switches Distribución: DSW1 = .2 | DSW2 = .3 en cada VLAN (HQ y STI).
+- Switches Acceso:       IP de administración dentro de VLAN 99.
+- Infraestructura Privada:
+  * Loopbacks:           172.16.250.0/24
+  * Túneles GRE/IPsec:   172.16.254.0/24
+  * Enlaces Router-DSW:  172.16.255.0/24
+- Enlaces Públicos (135.0.0.0/27):
+  * ISP <-> HQ:          135.0.0.0/29  (.1 ISP, .2 R-HQ, .3 NAT Web)
+  * ISP <-> STI:         135.0.0.8/30
+  * ISP <-> ROM:         135.0.0.12/30
+  * ISP <-> PPL:         135.0.0.16/30
+  * ISP <-> BAR:         135.0.0.20/30
+  * ISP <-> PC-Internet: 135.0.0.24/30 (.25 ISP, .26 PC)
+  * R-ISP Loopback0:     8.8.8.8/32
+- Parámetros OSPF Multiárea:
+  * Área 0 (Backbone):   HQ + Túneles VPN
+  * Áreas Remotas:       Área 1 STI (Stub), Área 2 ROM, Área 3 PPL, Área 4 BAR
+  * Router-IDs:          HQ 1.1.1.x | STI 2.2.2.x | ROM 3.3.3.1 | PPL 4.4.4.1 | BAR 5.5.5.1
+  * ASBR:                R-HQ (inyecta ruta por defecto vía "default-information originate")
+
+3. PROCEDIMIENTO DE DESPLIEGUE (ORDEN ESTRICTO)
+------------------------------------------------------------------------------------------
+Paso 1: Iniciar todos los nodos. Si aparece el diálogo de configuración inicial, responder: no
+Paso 2: Aplicar configuraciones por bloques (BLOQUE 1 -> BLOQUE 2 -> BLOQUE 3).
+        * Esperar el mensaje [OK] al generar la llave RSA (2048 bits) en el BLOQUE 3.
+        * Orden de equipos:
+          1) R-ISP -> R-HQ -> DSW1-HQ -> DSW2-HQ -> ASW-A1 -> ASW-A2 -> SW-DC1 -> SW-DC2
+          2) R-STI -> DSW1-STI -> DSW2-STI -> SW1-STI -> SW2-STI
+          3) R-ROM -> SW1-ROM -> SW2-ROM
+          4) R-PPL -> SW1-PPL -> SW2-PPL
+          5) R-BAR -> SW1-BAR -> SW2-BAR
+Paso 3: Desplegar servidores Linux (carpeta servers/) usando: sudo bash Srv-XXX.sh
+        * Orden: Srv-DNS -> Srv-DHCP -> Srv-RADIUS -> Srv-Syslog -> Srv-Web -> Srv-Mail
+        * Nota: Requieren acceso temporal a Internet (nodo Cloud) si la imagen no tiene los 
+          paquetes preinstalados.
+Paso 4: Configurar clientes (carpeta pcs/). Usar "ip dhcp" en VPCS o "dhclient" en Linux.
+Paso 5: Guardar y respaldar: Cada BLOQUE 3 ejecuta "write memory". Al finalizar todo, 
+        ejecutar "Export all CFGs" en PNETLab.
+
+4. COMANDOS DE AUDITORÍA Y VERIFICACIÓN
+------------------------------------------------------------------------------------------
+- Capa 2 (Switches):
+  show vlan brief | show interfaces trunk | show etherchannel summary | show spanning-tree summary
+  show standby brief | show port-security | show ip dhcp snooping | show ip arp inspection
+- Capa 3 (Routers y DSW):
+  show ip ospf neighbor | show ip route ospf | show ip ospf interface brief | show ip protocols
+- WAN y Túneles (R-HQ):
+  show crypto isakmp sa | show crypto ipsec sa | show ip nat translations | show ip nat statistics
+- Seguridad y Gestión:
+  show access-lists | show ip ssh | show aaa servers | show running-config | include username
+  show ntp status | show logging | show snmp | show cdp neighbors | show lldp neighbors
+- Pruebas Funcionales Obligatorias:
+  1. Conectividad: Ping desde PCs hacia DNS (172.16.25.70), otras sedes y 8.8.8.8.
+  2. Publicación Web: Desde PC-Internet ejecutar "curl -I http://www.netcore.com.do".
+  3. Alta Disponibilidad: Apagar interfaz e1/0 de DSW1-HQ y validar conmutación HSRP en DSW2-HQ.
+  4. Políticas ACL/SSH: Validar bloqueo de VLAN 10 hacia TI (172.16.24.10) y acceso permitido a
+     servidores; validar SSH a 172.16.250.1 solo desde PC-VLAN50-HQ (bloqueado desde VLAN 10).
+
+5. NOTAS TÉCNICAS DE COMPATIBILIDAD (CISCO IOL)
+------------------------------------------------------------------------------------------
+- Enrutamiento en Acceso: Los switches de acceso usan "ip routing" + ruta estática por defecto
+  (solo con SVI en VLAN 99), ya que "ip default-gateway" presenta fallos en IOL L2.
+- QoS: El marcado DSCP EF y las políticas LLQ residen en R-HQ y R-STI (IOL L2 no soporta MQC).
+- Troubleshooting Túneles: Si un túnel GRE/IPsec figura up/up pero no cursa tráfico, desactivar
+  CEF ("no ip cef") en R-HQ y en el router de la sucursal afectada.
+- Comandos no soportados: Si IOL arroja "% Invalid input" en comandos avanzados como 
+  "ip arp inspection validate", omitir y documentar como limitación del hipervisor.
+- Re-ejecución de Bloques: Si vuelves a pegar el BLOQUE 3 en un equipo ya configurado, omite
+  la línea "crypto key generate rsa" para evitar sobrescribir la llave existente.
+- Usuarios Adicionales: Las cuentas integrante2 a integrante5 se pueden personalizar en la
+  cabecera de los scripts Srv-Mail.sh y Srv-RADIUS.sh.

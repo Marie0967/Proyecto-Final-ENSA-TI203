@@ -1,0 +1,11 @@
+# Linux Ubuntu MATE (PC-Internet) - Pegar en terminal
+IF=$(ip -o link show | awk -F': ' '$2!="lo"{print $2; exit}')
+sudo ip addr flush dev "$IF"
+sudo ip addr add 135.0.0.26/30 dev "$IF"
+sudo ip link set "$IF" up
+sudo ip route replace default via 135.0.0.25
+grep -qxF "135.0.0.3 www.netcore.com.do" /etc/hosts || echo "135.0.0.3 www.netcore.com.do" | sudo tee -a /etc/hosts >/dev/null
+ping -c 3 135.0.0.25
+ping -c 3 8.8.8.8
+curl -I http://www.netcore.com.do
+traceroute -n 135.0.0.3

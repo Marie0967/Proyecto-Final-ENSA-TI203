@@ -40,10 +40,6 @@ Diseñamos y levantamos desde cero la columna vertebral de **Net Core** (`netcor
 
 ## 🗺️ Mapa de Sedes y Direccionamiento (`172.16.0.0/16`)
 
-<details>
-<summary><b>👆 Haz clic aquí para desplegar el resumen rápido de subredes por sede</b></summary>
-<br/>
-
 | 🏙️ Sede | 👥 Empleados | 🌐 Bloque VLSM | 🔀 Área OSPF | 🏗️ Arquitectura |
 | :--- | :---: | :---: | :---: | :--- |
 | **Santo Domingo (HQ)** | `2,000` | `172.16.0.0/19` | `Área 0` (Hub) | Núcleo colapsado (2 DSW) + 4 Acceso/DC + 6 Servidores |
@@ -84,9 +80,6 @@ Diseñamos y levantamos desde cero la columna vertebral de **Net Core** (`netcor
 
 <br/>
 
-<details>
-<summary><b>🖥️ Ver inventario rápido de nodos de la maqueta</b></summary>
-<br/>
 
 | Dispositivo | Función en la Red |
 | :--- | :--- |
